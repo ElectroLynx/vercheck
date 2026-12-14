@@ -113,21 +113,11 @@ pub fn load_tools(explicit_path: Option<&Path>) -> Result<Vec<ToolSpec>, String>
         return Ok(default_tools());
     };
 
-    let raw = fs::read_to_string(path).map_err(|err| {
-        format!(
-            "Impossible de lire le fichier de configuration '{}': {}",
-            path.display(),
-            err
-        )
-    })?;
+    let raw = fs::read_to_string(path)
+        .map_err(|err| format!("Failed to read config file '{}': {}", path.display(), err))?;
 
-    parse_and_merge_config(&raw).map_err(|err| {
-        format!(
-            "Fichier de configuration '{}' invalide: {}",
-            path.display(),
-            err
-        )
-    })
+    parse_and_merge_config(&raw)
+        .map_err(|err| format!("Invalid config file '{}': {}", path.display(), err))
 }
 
 fn parse_and_merge_config(raw: &str) -> Result<Vec<ToolSpec>, String> {
@@ -163,7 +153,7 @@ mod tests {
         ] {
             assert!(
                 names.iter().any(|name| name == expected),
-                "Outil manquant dans la liste par défaut: {expected}"
+                "Missing default tool: {expected}"
             );
         }
     }
@@ -181,16 +171,16 @@ mod tests {
             args = ["-V"]
         "#;
 
-        let merged = parse_and_merge_config(toml_input).expect("TOML valide attendu");
+        let merged = parse_and_merge_config(toml_input).expect("expected valid TOML");
         assert_eq!(merged.len(), default_tools().len() + 1);
 
-        let jq = merged.iter().find(|t| t.name == "jq").expect("jq présent");
+        let jq = merged.iter().find(|t| t.name == "jq").expect("jq present");
         assert_eq!(jq.args, vec!["--version"]);
 
         let py = merged
             .iter()
             .find(|t| t.name == "python3")
-            .expect("python3 présent");
+            .expect("python3 present");
         assert_eq!(py.command, "/opt/python/bin/python3");
         assert_eq!(py.args, vec!["-V"]);
     }
@@ -205,15 +195,15 @@ mod tests {
             command = "make"
         "#;
 
-        let tools = parse_and_merge_config(toml_input).expect("TOML valide attendu");
+        let tools = parse_and_merge_config(toml_input).expect("expected valid TOML");
         assert_eq!(tools.len(), 1);
         assert_eq!(tools[0].name, "make");
     }
 
     #[test]
     fn missing_explicit_config_returns_error() {
-        let err = load_tools(Some(Path::new("/chemin/inexistant/vercheck.toml")))
-            .expect_err("Une erreur est attendue pour un fichier explicitement absent");
-        assert!(err.contains("Impossible de lire"));
+        let err = load_tools(Some(Path::new("/nonexistent/path/vercheck.toml")))
+            .expect_err("expected error for missing explicit config file");
+        assert!(err.contains("Failed to read"));
     }
 }

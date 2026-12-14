@@ -55,7 +55,7 @@ pub async fn run_all_checks(tools: Vec<ToolSpec>, include_apps: bool) -> SystemR
     let (kernel_res, distro_res) = tokio::join!(kernel_handle, distro_handle);
 
     let system = vec![
-        unwrap_join_result("Noyau Linux", kernel_res),
+        unwrap_join_result("Linux Kernel", kernel_res),
         unwrap_join_result("Distribution", distro_res),
     ];
 
@@ -68,11 +68,11 @@ pub async fn run_all_checks(tools: Vec<ToolSpec>, include_apps: bool) -> SystemR
         Some(handle) => match handle.await {
             Ok(list) => Some(list),
             Err(err) => Some(vec![CheckResult {
-                name: "Logiciels".to_string(),
+                name: "Applications".to_string(),
                 version: None,
                 source: None,
                 status: CheckStatus::Error,
-                detail: Some(format!("Erreur interne de tâche asynchrone: {err}")),
+                detail: Some(format!("Internal async task error: {err}")),
             }]),
         },
         None => None,
@@ -96,20 +96,20 @@ fn unwrap_join_result(
             version: None,
             source: None,
             status: CheckStatus::Error,
-            detail: Some(format!("Erreur interne de tâche asynchrone: {err}")),
+            detail: Some(format!("Internal async task error: {err}")),
         },
     }
 }
 
 async fn detect_kernel() -> CheckResult {
-    let name = "Noyau Linux".to_string();
+    let name = "Linux Kernel".to_string();
     let Some(uname_path) = resolve_in_path("uname") else {
         return CheckResult {
             name,
             version: None,
             source: None,
             status: CheckStatus::NotFound,
-            detail: Some("Binaire 'uname' introuvable dans $PATH".to_string()),
+            detail: Some("'uname' binary not found in $PATH".to_string()),
         };
     };
 
@@ -139,7 +139,7 @@ async fn detect_kernel() -> CheckResult {
                     version: None,
                     source,
                     status: CheckStatus::Error,
-                    detail: Some(format!("Échec de `uname -r` (code: {:?})", exit_code)),
+                    detail: Some(format!("`uname -r` failed (exit code: {:?})", exit_code)),
                 }
             }
         }
@@ -148,7 +148,7 @@ async fn detect_kernel() -> CheckResult {
             version: None,
             source,
             status: CheckStatus::Timeout,
-            detail: Some("Délai dépassé (> 3s)".to_string()),
+            detail: Some("Timed out (> 3s)".to_string()),
         },
         CommandOutcome::IoError(msg) => CheckResult {
             name,
@@ -181,7 +181,7 @@ async fn detect_distribution() -> CheckResult {
                 version: None,
                 source,
                 status: CheckStatus::UnrecognizedVersion,
-                detail: Some("Champs PRETTY_NAME/NAME introuvables".to_string()),
+                detail: Some("PRETTY_NAME/NAME fields not found".to_string()),
             },
         },
         Ok(Err(err)) => CheckResult {
@@ -189,14 +189,14 @@ async fn detect_distribution() -> CheckResult {
             version: None,
             source,
             status: CheckStatus::NotFound,
-            detail: Some(format!("Lecture impossible: {err}")),
+            detail: Some(format!("Unable to read file: {err}")),
         },
         Err(_) => CheckResult {
             name,
             version: None,
             source,
             status: CheckStatus::Timeout,
-            detail: Some("Délai dépassé lors de la lecture (> 3s)".to_string()),
+            detail: Some("Timed out while reading file (> 3s)".to_string()),
         },
     }
 }
@@ -253,7 +253,7 @@ pub async fn detect_tool_with_timeout(spec: ToolSpec, timeout_duration: Duration
             version: None,
             source: None,
             status: CheckStatus::NotFound,
-            detail: Some(format!("'{}' introuvable dans $PATH", spec.command)),
+            detail: Some(format!("'{}' not found in $PATH", spec.command)),
         };
     };
 
@@ -282,7 +282,7 @@ pub async fn detect_tool_with_timeout(spec: ToolSpec, timeout_duration: Duration
                             version: None,
                             source,
                             status: CheckStatus::Error,
-                            detail: Some(format!("Commande échouée (code: {:?})", exit_code)),
+                            detail: Some(format!("Command failed (exit code: {:?})", exit_code)),
                         }
                     } else {
                         CheckResult {
@@ -290,7 +290,7 @@ pub async fn detect_tool_with_timeout(spec: ToolSpec, timeout_duration: Duration
                             version: None,
                             source,
                             status: CheckStatus::UnrecognizedVersion,
-                            detail: Some("Format de version non reconnu".to_string()),
+                            detail: Some("Unrecognized version format".to_string()),
                         }
                     }
                 }
@@ -299,7 +299,7 @@ pub async fn detect_tool_with_timeout(spec: ToolSpec, timeout_duration: Duration
                     version: None,
                     source,
                     status: CheckStatus::Error,
-                    detail: Some(format!("Regex invalide: {regex_err}")),
+                    detail: Some(format!("Invalid regex: {regex_err}")),
                 },
             }
         }
@@ -308,7 +308,7 @@ pub async fn detect_tool_with_timeout(spec: ToolSpec, timeout_duration: Duration
             version: None,
             source,
             status: CheckStatus::Timeout,
-            detail: Some(format!("Délai dépassé (> {}s)", timeout_duration.as_secs())),
+            detail: Some(format!("Timed out (> {}s)", timeout_duration.as_secs())),
         },
         CommandOutcome::IoError(msg) => CheckResult {
             name: spec.name,
@@ -334,9 +334,7 @@ pub(crate) async fn run_command_with_timeout(
 
     let child = match cmd.spawn() {
         Ok(child) => child,
-        Err(err) => {
-            return CommandOutcome::IoError(format!("Impossible de lancer la commande: {err}"))
-        }
+        Err(err) => return CommandOutcome::IoError(format!("Failed to spawn command: {err}")),
     };
 
     match timeout(timeout_duration, child.wait_with_output()).await {
@@ -346,7 +344,7 @@ pub(crate) async fn run_command_with_timeout(
             success: output.status.success(),
             exit_code: output.status.code(),
         },
-        Ok(Err(err)) => CommandOutcome::IoError(format!("Erreur de lecture de la sortie: {err}")),
+        Ok(Err(err)) => CommandOutcome::IoError(format!("Failed to read command output: {err}")),
         Err(_) => CommandOutcome::Timeout,
     }
 }
@@ -452,13 +450,13 @@ PRETTY_NAME="Fedora Linux 44 (Workstation Edition)"
             let spec = defaults
                 .iter()
                 .find(|t| t.name == name)
-                .expect("Outil par défaut présent");
+                .expect("default tool present");
             let extracted =
-                extract_version(sample_output, spec.regex.as_deref()).expect("Regex valide");
+                extract_version(sample_output, spec.regex.as_deref()).expect("valid regex");
             assert_eq!(
                 extracted.as_deref(),
                 Some(expected),
-                "Extraction échouée pour {name}"
+                "Extraction failed for {name}"
             );
         }
     }
@@ -466,8 +464,8 @@ PRETTY_NAME="Fedora Linux 44 (Workstation Edition)"
     #[tokio::test]
     async fn missing_binary_returns_not_found() {
         let spec = ToolSpec {
-            name: "outil-inexistant".to_string(),
-            command: "vercheck_binaire_totalement_inexistant_12345".to_string(),
+            name: "missing-tool".to_string(),
+            command: "vercheck_nonexistent_binary_12345".to_string(),
             args: vec!["--version".to_string()],
             regex: None,
         };

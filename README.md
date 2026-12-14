@@ -1,57 +1,56 @@
 # vercheck
 
-Outil CLI Linux écrit en Rust pour détecter et afficher rapidement les versions du système, des outils de développement et des logiciels installés.
+A fast Linux CLI tool written in Rust to detect and display versions of your operating system, developer tools, and installed applications.
 
-## Fonctionnalités
+## Features
 
-- **Exécution asynchrone en parallèle** (`tokio` + `futures`) avec **timeout strict de 3 secondes** par commande (`kill_on_drop`) pour éviter tout blocage.
-- **Informations système** : version du noyau Linux (`uname -r`) et distribution (`/etc/os-release`).
-- **Outils CLI par défaut** : `git`, `python3`, `node`, `npm`, `docker`, `gcc`, `rustc`, `cargo`, `go`, `curl`, `bash`, `code`.
-- **Logiciels installés (`--apps` / `-a` / `--software`)** : détecte en parallèle les applications natives (`.desktop` visibles résolues via `rpm`, `dpkg`/`dpkg-query` ou `pacman`), les applications **Flatpak** et **Snap**.
-- **Extensible via TOML** : ajoutez ou surchargez des outils dans `vercheck.toml` (chargé automatiquement s'il existe, ou via `--config`).
-- **UX soignée & automatisable** : spinner animé + tableaux alignés et colorés en terminal, ou sortie JSON pure sur `stdout` via `--json`.
+- **Parallel async execution** (`tokio` + `futures`) with a strict **3-second timeout** per command (`kill_on_drop`) so hung binaries never freeze the tool.
+- **System information**: Linux kernel version (`uname -r`) and distribution (`/etc/os-release`).
+- **Default CLI tools**: `git`, `python3`, `node`, `npm`, `docker`, `gcc`, `rustc`, `cargo`, `go`, `curl`, `bash`, `code`.
+- **Installed applications (`--apps` / `-a` / `--software`)**: detects visible native desktop apps (`.desktop` entries resolved via `rpm`, `dpkg`/`dpkg-query`, or `pacman`), **Flatpak**, and **Snap** in parallel.
+- **Extensible via TOML**: add or override tools in `vercheck.toml` (auto-loaded if present, or passed via `--config`).
+- **Clean UX & automation-friendly**: animated spinner and colored aligned tables in interactive mode, or pure valid JSON on `stdout` with `--json`.
 
-## Prérequis
+## Requirements
 
 - Linux
-- Toolchain Rust (`rustc` + `cargo`)
+- Rust toolchain (`rustc` + `cargo`)
 
-## Compilation
+## Build
 
 ```bash
 cargo build --release
 ```
 
-Le binaire est généré dans `target/release/vercheck`.
+The binary is output to `target/release/vercheck`.
 
-## Utilisation
+## Usage
 
 ```bash
-# Analyse standard (système + outils CLI par défaut)
+# Default scan (system info + default CLI tools)
 cargo run
 
-# Inclure les logiciels installés (paquets natifs, Flatpak, Snap)
+# Include installed applications (native packages, Flatpak, Snap)
 cargo run -- --apps
 cargo run -- -a
 
-# Sortie JSON uniquement sur stdout (sans spinner ni tableau)
+# JSON-only output on stdout (no spinner, no table)
 cargo run -- --json
 cargo run -- --apps --json
 
-# Utiliser un fichier de configuration personnalisé
+# Use a custom configuration file
 cargo run -- --config vercheck.toml.example
 
-# Aide et version
+# Help and version
 cargo run -- --help
 cargo run -- --version
 ```
 
 ## Configuration (`vercheck.toml`)
 
-Copiez `vercheck.toml.example` vers `vercheck.toml` pour personnaliser ou étendre la liste des outils :
+Copy `vercheck.toml.example` to `vercheck.toml` to add or override tools:
 
 ```toml
-# Conserver la liste par défaut en plus des outils ci-dessous (true par défaut)
 include_defaults = true
 
 [[tools]]
@@ -61,7 +60,7 @@ args = ["-version"]
 regex = 'version "([^"]+)"'
 ```
 
-## Tests & qualité
+## Tests & Quality
 
 ```bash
 cargo test
@@ -73,10 +72,10 @@ cargo fmt --check
 
 ```text
 src/
-├── main.rs      # Point d'entrée, parsing CLI (clap), orchestration et sortie JSON/UI
-├── models.rs    # Structures partagées (ToolSpec, CheckStatus, CheckResult, SystemReport)
-├── config.rs    # Outils par défaut & chargement/fusion de vercheck.toml
-├── detector.rs  # Détection système et outils CLI en parallèle avec timeout
-├── apps.rs      # Détection des logiciels installés (rpm/dpkg/pacman, flatpak, snap)
-└── ui.rs        # Spinner indicatif et tableaux colorés (comfy-table + colored)
+├── main.rs      # Entry point, CLI parsing (clap), orchestration, and JSON/UI output
+├── models.rs    # Shared data structures (ToolSpec, CheckStatus, CheckResult, SystemReport)
+├── config.rs    # Default tool definitions and vercheck.toml loading/merging
+├── detector.rs  # Parallel async system and CLI tool detection with timeout
+├── apps.rs      # Installed software detection (rpm/dpkg/pacman, flatpak, snap)
+└── ui.rs        # indicatif spinner and colored tables (comfy-table + colored)
 ```

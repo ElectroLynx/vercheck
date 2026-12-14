@@ -16,7 +16,7 @@ pub async fn detect_installed_apps() -> Vec<CheckResult> {
         tokio::join!(native_handle, flatpak_handle, snap_handle);
 
     let mut apps = Vec::new();
-    collect_source_result(&mut apps, "paquets natifs", native_res);
+    collect_source_result(&mut apps, "native packages", native_res);
     collect_source_result(&mut apps, "flatpak", flatpak_res);
     collect_source_result(&mut apps, "snap", snap_res);
 
@@ -44,7 +44,7 @@ fn collect_source_result(
             version: None,
             source: Some(source_name.to_string()),
             status: CheckStatus::Error,
-            detail: Some(format!("Erreur interne de tâche asynchrone: {err}")),
+            detail: Some(format!("Internal async task error: {err}")),
         }),
     }
 }
@@ -324,7 +324,7 @@ pub fn parse_flatpak_output(stdout: &str) -> Vec<CheckResult> {
         } else {
             (
                 CheckStatus::UnrecognizedVersion,
-                Some("Version non renseignée par Flatpak".to_string()),
+                Some("Version not reported by Flatpak".to_string()),
             )
         };
 
@@ -395,17 +395,17 @@ pub fn parse_snap_output(stdout: &str) -> Vec<CheckResult> {
 
 fn timeout_row(manager: &str, binary: &Path) -> CheckResult {
     CheckResult {
-        name: format!("Source {manager}"),
+        name: format!("{manager} source"),
         version: None,
         source: Some(binary.display().to_string()),
         status: CheckStatus::Timeout,
-        detail: Some(format!("Délai dépassé (> {}s)", COMMAND_TIMEOUT.as_secs())),
+        detail: Some(format!("Timed out (> {}s)", COMMAND_TIMEOUT.as_secs())),
     }
 }
 
 fn error_row(manager: &str, binary: &Path, msg: String) -> CheckResult {
     CheckResult {
-        name: format!("Source {manager}"),
+        name: format!("{manager} source"),
         version: None,
         source: Some(binary.display().to_string()),
         status: CheckStatus::Error,

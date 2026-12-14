@@ -15,9 +15,9 @@ pub fn start_spinner(include_apps: bool) -> ProgressBar {
         .tick_strings(&["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]);
 
     let msg = if include_apps {
-        "Analyse du système et des logiciels installés en cours (cela peut prendre quelques secondes)..."
+        "Scanning system and installed applications (this may take a few seconds)..."
     } else {
-        "Analyse du système en cours (cela peut prendre quelques secondes)..."
+        "Scanning system (this may take a few seconds)..."
     };
 
     pb.set_style(style);
@@ -34,22 +34,22 @@ pub fn render_report(report: &SystemReport) {
     println!(
         "{} {}",
         "vercheck".bold().cyan(),
-        "— Inventaire des versions système & outils".dimmed()
+        "— System & tool version inventory".dimmed()
     );
     println!();
 
-    println!("{}", "Informations système".bold().underline());
+    println!("{}", "System Information".bold().underline());
     println!("{}", build_table(&report.system));
     println!();
 
-    println!("{}", "Outils & dépendances".bold().underline());
+    println!("{}", "Tools & Dependencies".bold().underline());
     println!("{}", build_table(&report.tools));
     println!();
 
     if let Some(apps) = &report.apps {
-        println!("{}", "Logiciels installés".bold().underline());
+        println!("{}", "Installed Applications".bold().underline());
         if apps.is_empty() {
-            println!("{}", "Aucun logiciel détecté.".dimmed());
+            println!("{}", "No applications detected.".dimmed());
         } else {
             println!("{}", build_table(apps));
         }
@@ -66,10 +66,10 @@ fn build_table(results: &[CheckResult]) -> Table {
         .apply_modifier(UTF8_ROUND_CORNERS)
         .set_content_arrangement(ContentArrangement::Dynamic)
         .set_header(vec![
-            header_cell("Nom"),
-            header_cell("Version détectée"),
-            header_cell("Chemin / Source"),
-            header_cell("Statut"),
+            header_cell("Name"),
+            header_cell("Detected Version"),
+            header_cell("Path / Source"),
+            header_cell("Status"),
         ]);
 
     for item in results {
@@ -109,15 +109,15 @@ fn format_status_cell(status: CheckStatus, detail: Option<&str>) -> Cell {
         CheckStatus::Ok => Cell::new("OK")
             .fg(Color::Green)
             .add_attribute(Attribute::Bold),
-        CheckStatus::NotFound => Cell::new("Absent").fg(Color::DarkGrey),
+        CheckStatus::NotFound => Cell::new("Missing").fg(Color::DarkGrey),
         CheckStatus::Timeout => Cell::new("Timeout (> 3s)")
             .fg(Color::Yellow)
             .add_attribute(Attribute::Bold),
-        CheckStatus::UnrecognizedVersion => Cell::new("Version non reconnue").fg(Color::Yellow),
+        CheckStatus::UnrecognizedVersion => Cell::new("Unrecognized version").fg(Color::Yellow),
         CheckStatus::Error => {
             let label = match detail {
-                Some(msg) => format!("Erreur ({msg})"),
-                None => "Erreur".to_string(),
+                Some(msg) => format!("Error ({msg})"),
+                None => "Error".to_string(),
             };
             Cell::new(label)
                 .fg(Color::Red)
@@ -136,11 +136,11 @@ fn print_summary(tools: &[CheckResult], apps: Option<&[CheckResult]>) {
 
     print!(
         "{} {} | {} {} | {} {}",
-        "Outils détectés:".dimmed(),
+        "Tools detected:".dimmed(),
         ok_count.to_string().green().bold(),
-        "Absents:".dimmed(),
+        "Missing:".dimmed(),
         missing_count.to_string().dimmed().bold(),
-        "Avertissements / Erreurs:".dimmed(),
+        "Warnings / Errors:".dimmed(),
         if issue_count > 0 {
             issue_count.to_string().yellow().bold()
         } else {
@@ -155,7 +155,7 @@ fn print_summary(tools: &[CheckResult], apps: Option<&[CheckResult]>) {
             .count();
         print!(
             " | {} {}",
-            "Logiciels détectés:".dimmed(),
+            "Applications detected:".dimmed(),
             apps_ok.to_string().cyan().bold()
         );
     }

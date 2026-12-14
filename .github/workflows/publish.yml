@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Exécuter uniquement les vérifications sans publier réellement"
+        description: "Run verification checks only without publishing"
         type: boolean
         required: false
         default: false
@@ -24,22 +24,22 @@ env:
 
 jobs:
   verify:
-    name: Vérifications pré-publication (CI)
+    name: Pre-publish checks (CI)
     runs-on: ubuntu-latest
 
     steps:
-      - name: Récupérer le code source
+      - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Installer la toolchain Rust stable
+      - name: Install stable Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
 
-      - name: Mettre en cache les dépendances Rust
+      - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
 
-      - name: Vérifier la correspondance entre le tag Git et Cargo.toml
+      - name: Verify Git tag matches Cargo.toml version
         if: github.ref_type == 'tag'
         shell: bash
         run: |
@@ -49,48 +49,48 @@ jobs:
           TAG_VERSION="${TAG_NAME#v}"
           CARGO_VERSION="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "vercheck") | .version')"
 
-          echo "Tag Git    : ${TAG_NAME} (${TAG_VERSION})"
+          echo "Git tag    : ${TAG_NAME} (${TAG_VERSION})"
           echo "Cargo.toml : ${CARGO_VERSION}"
 
           if [ -z "${CARGO_VERSION}" ]; then
-            echo "::error::Impossible de lire la version de 'vercheck' depuis Cargo.toml."
+            echo "::error::Failed to read 'vercheck' version from Cargo.toml."
             exit 1
           fi
 
           if [ "${TAG_VERSION}" != "${CARGO_VERSION}" ]; then
-            echo "::error::Incohérence de version : le tag '${TAG_NAME}' ne correspond pas à Cargo.toml ('${CARGO_VERSION}')."
+            echo "::error::Version mismatch: Git tag '${TAG_NAME}' does not match Cargo.toml ('${CARGO_VERSION}')."
             exit 1
           fi
 
-      - name: Vérifier le formatage
+      - name: Check formatting
         run: cargo fmt --all -- --check
 
-      - name: Lancer Clippy
+      - name: Run Clippy
         run: cargo clippy --all-targets -- -D warnings
 
-      - name: Exécuter les tests
+      - name: Run tests
         run: cargo test --locked
 
-      - name: Tester l'empaquetage à blanc
+      - name: Dry-run package publish
         run: cargo publish --dry-run --locked
 
   publish:
-    name: Publier sur crates.io (CD)
+    name: Publish to crates.io (CD)
     needs: verify
     if: ${{ github.event_name == 'push' || !inputs.dry_run }}
     runs-on: ubuntu-latest
 
     steps:
-      - name: Récupérer le code source
+      - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Installer la toolchain Rust stable
+      - name: Install stable Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Restaurer le cache Rust
+      - name: Restore Rust cache
         uses: Swatinem/rust-cache@v2
 
-      - name: Publier sur crates.io
+      - name: Publish to crates.io
         shell: bash
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
@@ -98,7 +98,7 @@ jobs:
           set -euo pipefail
 
           if [ -z "${CARGO_REGISTRY_TOKEN}" ]; then
-            echo "::error::Le secret GitHub CARGO_REGISTRY_TOKEN est manquant ou vide."
+            echo "::error::GitHub secret CARGO_REGISTRY_TOKEN is missing or empty."
             exit 1
           fi
 

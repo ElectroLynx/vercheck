@@ -13,20 +13,20 @@ use clap::Parser;
 #[command(
     name = "vercheck",
     version,
-    about = "Détecte et affiche les versions du système Linux et des outils de développement installés."
+    about = "Detect and display versions of your Linux system, developer tools, and installed applications."
 )]
 struct Cli {
     #[arg(
         long,
-        help = "Affiche uniquement un JSON valide sur stdout (désactive le spinner et le tableau)"
+        help = "Output valid JSON only on stdout (disables spinner and tables)"
     )]
     json: bool,
 
     #[arg(
         short,
         long,
-        value_name = "FICHIER",
-        help = "Chemin vers un fichier de configuration TOML personnalisé (par défaut : ./vercheck.toml si présent)"
+        value_name = "FILE",
+        help = "Path to a custom TOML config file (defaults to ./vercheck.toml if present)"
     )]
     config: Option<PathBuf>,
 
@@ -34,7 +34,7 @@ struct Cli {
         short,
         long,
         alias = "software",
-        help = "Détecte également les logiciels et applications installés (paquets natifs, Flatpak, Snap)"
+        help = "Also detect installed software and applications (native packages, Flatpak, Snap)"
     )]
     apps: bool,
 }
@@ -46,7 +46,7 @@ async fn main() -> ExitCode {
     let tools = match config::load_tools(cli.config.as_deref()) {
         Ok(tools) => tools,
         Err(err) => {
-            eprintln!("Erreur de configuration : {err}");
+            eprintln!("Configuration error: {err}");
             return ExitCode::FAILURE;
         }
     };
@@ -63,7 +63,7 @@ async fn main() -> ExitCode {
         match serde_json::to_string_pretty(&report) {
             Ok(json) => println!("{json}"),
             Err(err) => {
-                eprintln!("Erreur de sérialisation JSON : {err}");
+                eprintln!("JSON serialization error: {err}");
                 return ExitCode::FAILURE;
             }
         }

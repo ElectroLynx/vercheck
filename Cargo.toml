@@ -2,7 +2,7 @@
 name = "vercheck"
 version = "0.1.0"
 edition = "2021"
-description = "Outil CLI Linux rapide pour détecter et afficher les versions du système et des outils de développement."
+description = "Fast Linux CLI tool to detect and display versions of the OS, developer tools, and installed applications."
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
