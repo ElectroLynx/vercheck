@@ -1,0 +1,17 @@
+[package]
+name = "vercheck"
+version = "0.1.0"
+edition = "2021"
+description = "Outil CLI Linux rapide pour détecter et afficher les versions du système et des outils de développement."
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+colored = "2"
+comfy-table = "7"
+futures = "0.3"
+indicatif = "0.17"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["fs", "macros", "process", "rt-multi-thread", "time"] }
+toml = "0.8"

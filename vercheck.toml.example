@@ -1,0 +1,25 @@
+include_defaults = true
+
+[[tools]]
+name = "java"
+command = "java"
+args = ["-version"]
+regex = 'version "([^"]+)"'
+
+[[tools]]
+name = "make"
+command = "make"
+args = ["--version"]
+regex = 'GNU Make\s+(\d+\.\d+(?:\.\d+)?)'
+
+[[tools]]
+name = "cmake"
+command = "cmake"
+args = ["--version"]
+regex = 'cmake version\s+(\d+\.\d+(?:\.\d+)?)'
+
+[[tools]]
+name = "jq"
+command = "jq"
+args = ["--version"]
+regex = 'jq-(\d+\.\d+(?:\.\d+)?)'
