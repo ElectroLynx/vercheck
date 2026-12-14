@@ -3,6 +3,12 @@ name = "vercheck"
 version = "0.1.0"
 edition = "2021"
 description = "Fast Linux CLI tool to detect and display versions of the OS, developer tools, and installed applications."
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/ElectroLynx/vercheck"
+keywords = ["cli", "linux", "version", "system", "devops"]
+categories = ["command-line-utilities", "development-tools"]
+exclude = [".github/"]
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
